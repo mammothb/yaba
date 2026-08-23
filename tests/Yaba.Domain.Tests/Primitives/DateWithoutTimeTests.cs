@@ -81,7 +81,7 @@ public class DateWithoutTimeTests
     public void Clone_EqualButNotSame()
     {
         var a = new DateWithoutTime(2026, 7, 23);
-        var b = a.Clone();
+        DateWithoutTime b = a.Clone();
         Assert.True(a.Equals(b));
         Assert.NotSame(a, b);
     }
@@ -116,9 +116,9 @@ public class DateWithoutTimeTests
     public void TryParse_RoundTrip()
     {
         var d = new DateWithoutTime(2026, 7, 23);
-        var s = d.ToStandardSerializationFormatString();
+        string s = d.ToStandardSerializationFormatString();
         var parsed = DateWithoutTime.TryParse(s);
         Assert.NotNull(parsed);
-        Assert.True(d.Equals(parsed!));
+        Assert.True(d.Equals(parsed));
     }
 }

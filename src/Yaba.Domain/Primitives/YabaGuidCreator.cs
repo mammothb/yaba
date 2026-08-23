@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 namespace Yaba.Domain.Primitives;
 
 /// <summary>
-/// Deterministic structured ids for Yaba (prefix-based, e.g. MB/2026-08). Random hex via
-/// RandomNumberGenerator. Behavior preserved from legacy.
+/// Deterministic structured ids for Yaba (prefix-based, e.g. MB/2026-08).
+/// Random hex via RandomNumberGenerator. Behavior preserved from legacy.
 /// </summary>
 public sealed class YabaGuidCreator : IYabaGuidCreator
 {
@@ -102,7 +102,8 @@ public sealed class YabaGuidCreator : IYabaGuidCreator
     public string CreateTransactionIdForImportedTransaction(string importedId) =>
         $"Transaction/{importedId}";
 
-    /// <summary>Finds next free id by suffixing _N, matching AS3's context-aware creation for scheduled/transfer transactions.</summary>
+    /// <summary>Finds next free id by suffixing _N, matching AS3's
+    /// context-aware creation for scheduled/transfer transactions.</summary>
     public string CreateTransactionIdForEnteredScheduledTransaction(
         string scheduledTransactionId,
         DateWithoutTime date,
