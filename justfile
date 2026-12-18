@@ -6,7 +6,7 @@ COVERAGE_FILE := "coverage.cobertura.xml"
 COVERAGE_XML  := f"{{ COVERAGE_DIR }}/{{ COVERAGE_FILE }}"
 
 build:
-    dotnet build --configuration Release
+    dotnet build --configuration Debug
 
 clean:
     rm -rf {{ COVERAGE_DIR }}
@@ -16,7 +16,7 @@ clean:
 coverage:
     mkdir -p {{ COVERAGE_DIR }}
     dotnet test \
-        --configuration Release \
+        --configuration Debug \
         --coverage \
         --coverage-output-format cobertura \
         --coverage-output {{ COVERAGE_FILE }} \
@@ -37,8 +37,8 @@ restore:
     dotnet restore
 
 run:
-    dotnet run --project {{ APP_PROJECT }}
+    dotnet run --project {{ APP_PROJECT }} --configuration Debug
 
 test:
-    dotnet test --configuration Release
+    dotnet test --configuration Debug
 

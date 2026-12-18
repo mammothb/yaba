@@ -1,0 +1,8 @@
+{
+  "overrides": [
+    {
+      "files": "*.axaml",
+      "formatter": "xml"
+    }
+  ]
+}
