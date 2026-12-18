@@ -1,22 +1,22 @@
 # https://just.systems
 
+APP_PROJECT   := "$(pwd)/src/Yaba.Desktop/Yaba.Desktop.csproj"
 COVERAGE_DIR  := "$(pwd)/coverage"
 COVERAGE_FILE := "coverage.cobertura.xml"
 COVERAGE_XML  := f"{{ COVERAGE_DIR }}/{{ COVERAGE_FILE }}"
 
-build: restore
-    dotnet build --configuration Release --no-restore
+build:
+    dotnet build --configuration Release
 
 clean:
     rm -rf {{ COVERAGE_DIR }}
     find . -type d \( -name bin -o -name obj \) -exec rm -rf {} + 2>/dev/null || true
     dotnet clean
 
-coverage: build
+coverage:
     mkdir -p {{ COVERAGE_DIR }}
     dotnet test \
         --configuration Release \
-        --no-build \
         --coverage \
         --coverage-output-format cobertura \
         --coverage-output {{ COVERAGE_FILE }} \
@@ -36,6 +36,9 @@ coverage-report: coverage
 restore:
     dotnet restore
 
-test: build
-    dotnet test --configuration Release --no-build
+run:
+    dotnet run --project {{ APP_PROJECT }}
+
+test:
+    dotnet test --configuration Release
 
