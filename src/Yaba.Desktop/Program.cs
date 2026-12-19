@@ -52,7 +52,7 @@ sealed class Program
             Directory.CreateDirectory(logDir);
             string logPath = Path.Combine(logDir, "yaba-.log");
 
-            LoggerConfiguration logConfig = new LoggerConfiguration()
+            Log.Logger = new LoggerConfiguration()
 #if DEBUG
                 .MinimumLevel.Debug()
 #else
@@ -65,9 +65,9 @@ sealed class Program
                     flushToDiskInterval: TimeSpan.FromSeconds(5),
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 7
-                );
+                )
+                .CreateLogger();
 
-            Log.Logger = logConfig.CreateLogger();
             Trace.Listeners.Add(new SerilogTraceListener.SerilogTraceListener());
 
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
