@@ -1,35 +1,79 @@
-﻿using System.Diagnostics;
 using Avalonia;
-using Serilog;
+using Avalonia.Logging;
+using FluentMigrator.Runner;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Yaba.Application;
+using Yaba.Desktop.Logging;
+using Yaba.Infrastructure;
+using Yaba.Infrastructure.Logging;
 
 namespace Yaba.Desktop;
 
 sealed class Program
 {
+    private static ILoggerFactory? s_loggerFactory;
+
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things
     // aren't initialized yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
-        ConfigureLogging();
+        AppPaths paths = new(
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "yaba"
+            )
+        );
+        IHost? host = null;
+        ILogger? startupLogger = null;
 
         try
         {
-            Log.Information(
-                "Starting yaba (AOT={IsAot})",
-                !System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeCompiled
-            );
+            HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
+            builder.Logging.AddFileLogging(paths);
+            builder.Services.AddInfrastructure(paths);
+
+            host = builder.Build();
+            s_loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+            startupLogger = s_loggerFactory.CreateLogger("Startup");
+
+            ILogger processLogger = s_loggerFactory.CreateLogger("ProcessExceptions");
+            RegisterExceptionHandlers(processLogger);
+
+            RunDbMigration(host.Services);
+
+            await host.StartAsync();
+
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "Application terminated unexpectedly during startup");
+            if (startupLogger is null)
+            {
+                Console.Error.WriteLine($"Fatal startup error: {ex}");
+            }
+            else
+            {
+                startupLogger.LogCritical(ex, "Application terminated unexpectedly during startup");
+            }
             throw;
         }
         finally
         {
-            Log.CloseAndFlush();
+            if (host is not null)
+            {
+                try
+                {
+                    await host.StopAsync();
+                }
+                finally
+                {
+                    host.Dispose();
+                }
+            }
         }
     }
 
@@ -42,46 +86,24 @@ sealed class Program
             .WithDeveloperTools()
 #endif
             .WithInterFont()
-            .LogToTrace();
+            .LogToLoggerFactory(() => s_loggerFactory, LogEventLevel.Warning);
 
-    private static void ConfigureLogging()
+    private static void RegisterExceptionHandlers(ILogger logger)
     {
-        try
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            logger.LogCritical(e.ExceptionObject as Exception, "Unhandled exception in AppDomain");
+
+        TaskScheduler.UnobservedTaskException += (_, e) =>
         {
-            string logDir = Path.Combine(AppContext.BaseDirectory, "logs");
-            Directory.CreateDirectory(logDir);
-            string logPath = Path.Combine(logDir, "yaba-.log");
+            logger.LogError(e.Exception, "Unobserved task exception");
+            e.SetObserved();
+        };
+    }
 
-            Log.Logger = new LoggerConfiguration()
-#if DEBUG
-                .MinimumLevel.Debug()
-#else
-                .MinimumLevel.Information()
-#endif
-                .WriteTo.File(
-                    path: logPath,
-                    buffered: false,
-                    shared: true,
-                    flushToDiskInterval: TimeSpan.FromSeconds(5),
-                    rollingInterval: RollingInterval.Day,
-                    retainedFileCountLimit: 7
-                )
-                .CreateLogger();
-
-            Trace.Listeners.Add(new SerilogTraceListener.SerilogTraceListener());
-
-            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-                Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception in AppDomain");
-
-            TaskScheduler.UnobservedTaskException += (_, e) =>
-            {
-                Log.Error(e.Exception, "Unobserved task exception");
-                e.SetObserved();
-            };
-        }
-        catch
-        {
-            // Fail silently if logging setup fails
-        }
+    private static void RunDbMigration(IServiceProvider provider)
+    {
+        using IServiceScope scope = provider.CreateScope();
+        IMigrationRunner runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
+        runner.MigrateUp();
     }
 }

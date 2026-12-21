@@ -5,10 +5,9 @@ COVERAGE_DIR := "$(pwd)/coverage"
 COVERAGE_FILE := "coverage.cobertura.xml"
 COVERAGE_XML := f"{{ COVERAGE_DIR }}/{{ COVERAGE_FILE }}"
 PUBLISH_DIR := "$(pwd)/publish"
-RID := "win-x64"
 
 build:
-    dotnet build --runtime {{ RID }} --configuration Debug
+    dotnet build --configuration Debug
 
 clean:
     rm -rf {{ COVERAGE_DIR }} {{ PUBLISH_DIR }}
@@ -18,7 +17,6 @@ clean:
 coverage:
     mkdir -p {{ COVERAGE_DIR }}
     dotnet test \
-        --runtime {{ RID }} \
         --configuration Debug \
         --coverage \
         --coverage-output-format cobertura \
@@ -38,16 +36,14 @@ coverage-report: coverage
 
 publish:
     dotnet publish {{ APP_PROJECT }} \
-        --runtime {{ RID }} \
         --configuration Release \
         --output {{ PUBLISH_DIR }}
 
 restore:
-    dotnet restore --runtime {{ RID }}
+    dotnet restore
 
 run:
-    dotnet run --project {{ APP_PROJECT }} --runtime {{ RID }} --configuration Debug
+    dotnet run --project {{ APP_PROJECT }} --configuration Debug
 
 test:
     dotnet test --configuration Debug
-
