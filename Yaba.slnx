@@ -1,8 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Yaba.Application/Yaba.Application.csproj" />
+    <Project Path="src/Yaba.Desktop/Yaba.Desktop.csproj" />
     <Project Path="src/Yaba.Domain/Yaba.Domain.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Yaba.Domain.Tests/Yaba.Domain.Tests.csproj" />
+    <Project Path="src/Yaba.Infrastructure/Yaba.Infrastructure.csproj" />
   </Folder>
 </Solution>
