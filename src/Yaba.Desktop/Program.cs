@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Yaba.Application;
+using Yaba.Desktop.Hosting;
 using Yaba.Desktop.Logging;
 using Yaba.Infrastructure;
 using Yaba.Infrastructure.Logging;
@@ -35,6 +36,7 @@ sealed class Program
             HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
             builder.Logging.AddFileLogging(paths);
             builder.Services.AddInfrastructure(paths);
+            builder.Services.AddAppBuilder(BuildAvaloniaApp);
 
             host = builder.Build();
             s_loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
@@ -45,9 +47,7 @@ sealed class Program
 
             RunDbMigration(host.Services);
 
-            await host.StartAsync();
-
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            await host.RunAvaloniaAppAsync();
         }
         catch (Exception ex)
         {

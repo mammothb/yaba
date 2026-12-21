@@ -4,12 +4,12 @@ using Microsoft.Extensions.Logging;
 namespace Yaba.Desktop.Logging;
 
 public sealed class AvaloniaLogSink(
-    Func<ILoggerFactory?> getLoggerFactory,
+    Func<ILoggerFactory?> loggerFactoryFactory,
     LogEventLevel minimumLevel,
     params string[] areas
 ) : ILogSink
 {
-    private readonly Func<ILoggerFactory?> _getLoggerFactory = getLoggerFactory;
+    private readonly Func<ILoggerFactory?> _loggerFactoryFactory = loggerFactoryFactory;
     private readonly LogEventLevel _minimumLevel = minimumLevel;
     private readonly HashSet<string>? _areas =
         areas.Length > 0 ? new(areas, StringComparer.Ordinal) : null;
@@ -26,7 +26,7 @@ public sealed class AvaloniaLogSink(
             return false;
         }
 
-        ILoggerFactory? factory = _getLoggerFactory();
+        ILoggerFactory? factory = _loggerFactoryFactory();
         if (factory is null)
         {
             return false;
@@ -38,7 +38,7 @@ public sealed class AvaloniaLogSink(
 
     public void Log(LogEventLevel level, string area, object? source, string messageTemplate)
     {
-        ILoggerFactory? factory = _getLoggerFactory();
+        ILoggerFactory? factory = _loggerFactoryFactory();
         if (factory is null || !IsEnabled(level, area))
         {
             return;
@@ -56,7 +56,7 @@ public sealed class AvaloniaLogSink(
         params object?[] propertyValues
     )
     {
-        ILoggerFactory? factory = _getLoggerFactory();
+        ILoggerFactory? factory = _loggerFactoryFactory();
         if (factory is null || !IsEnabled(level, area))
         {
             return;
