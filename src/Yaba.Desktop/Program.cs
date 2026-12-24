@@ -1,12 +1,16 @@
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Logging;
 using FluentMigrator.Runner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Yaba.Application;
-using Yaba.Desktop.Hosting;
+using Yaba.Application.Dtos;
+using Yaba.Application.Ports.Outbound;
 using Yaba.Desktop.Logging;
+using Yaba.Desktop.ViewModels;
+using Yaba.Desktop.Views;
 using Yaba.Infrastructure;
 using Yaba.Infrastructure.Logging;
 
@@ -20,7 +24,7 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things
     // aren't initialized yet and stuff might break.
     [STAThread]
-    public static async Task Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         AppPaths paths = new(
             Path.Combine(
@@ -35,19 +39,38 @@ sealed class Program
         {
             HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
             builder.Logging.AddFileLogging(paths);
+            builder.Services.AddSingleton(paths);
             builder.Services.AddInfrastructure(paths);
-            builder.Services.AddAppBuilder(BuildAvaloniaApp);
+            builder.Services.AddApplication();
+            builder.Services.AddUiServices();
 
             host = builder.Build();
+
             s_loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
             startupLogger = s_loggerFactory.CreateLogger("Startup");
 
-            ILogger processLogger = s_loggerFactory.CreateLogger("ProcessExceptions");
-            RegisterExceptionHandlers(processLogger);
+            RegisterExceptionHandlers(s_loggerFactory.CreateLogger("ProcessExceptions"));
+
+            // Create Avalonia Application and classic desktop lifetime
+            BuildAvaloniaApp().SetupWithClassicDesktopLifetime(args);
+            ClassicDesktopStyleApplicationLifetime lifetime =
+                Avalonia.Application.Current?.ApplicationLifetime
+                    as ClassicDesktopStyleApplicationLifetime
+                ?? throw new InvalidOperationException(
+                    "Only classic desktop lifetime is supported"
+                );
+
+            await host.StartAsync();
 
             RunDbMigration(host.Services);
+            lifetime.MainWindow = new MainWindow
+            {
+                DataContext = host.Services.GetRequiredService<MainViewModel>(),
+            };
 
-            await host.RunAvaloniaAppAsync();
+            // Start Avalonia message loop
+            int exitCode = lifetime.Start(args);
+            return exitCode;
         }
         catch (Exception ex)
         {
@@ -82,9 +105,6 @@ sealed class Program
         AppBuilder
             .Configure<App>()
             .UsePlatformDetect()
-#if DEBUG
-            .WithDeveloperTools()
-#endif
             .WithInterFont()
             .LogToLoggerFactory(() => s_loggerFactory, LogEventLevel.Warning);
 

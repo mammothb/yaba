@@ -6,6 +6,7 @@ using Yaba.Application;
 using Yaba.Application.Ports.Outbound;
 using Yaba.Infrastructure.Persistence;
 using Yaba.Infrastructure.Persistence.Repositories;
+using Yaba.Infrastructure.Settings;
 
 namespace Yaba.Infrastructure;
 
@@ -35,6 +36,9 @@ public static class DependencyInjection
                     .WithMigrationsIn(Assembly.GetExecutingAssembly())
             );
         collection.AddScoped<IPortfolioRepository, PortfolioRepository>();
+
+        // Settings
+        collection.AddSingleton<ISettingsStore, JsonSettingsStore>();
 
         return collection;
     }
